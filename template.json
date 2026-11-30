@@ -1,0 +1,199 @@
+{
+  "name": "Miniflux 2.3 Minimalist RSS Reader (Postgres)",
+  "idSeed": "Miniflux 2.3 Minimalist RSS Reader (Postgres)",
+  "description": "Fast, minimalist feed reader with Fever/Google Reader API; admin preset.",
+  "category": "Other",
+  "tags": [
+    "miniflux",
+    "rss",
+    "feed-reader",
+    "atom",
+    "news",
+    "postgres",
+    "self-hosted"
+  ],
+  "image": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/miniflux.svg",
+  "upstream": {
+    "repo": "miniflux/v2",
+    "version": "2.3.6",
+    "license": "Apache-2.0",
+    "images": {
+      "miniflux": "miniflux/miniflux:2.3.6@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf (2026-11-29)",
+      "postgres": "ghcr.io/railwayapp-templates/postgres-ssl:18.6@sha256:f21aa09ec7ef7cd3611a2cda42defc47487d584130fdb86bd0fb47108ab83267"
+    },
+    "checked": "2026-11-30"
+  },
+  "services": {
+    "Miniflux": {
+      "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/miniflux.svg",
+      "source": {
+        "image": "miniflux/miniflux:2.3.6@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf"
+      },
+      "startCommand": "/bin/sh -c 'if [ -z \"$ADMIN_USERNAME\" ]; then export ADMIN_USERNAME=admin; fi; if [ ${#ADMIN_PASSWORD} -lt 8 ]; then echo \"[railway] WARNING: ADMIN_PASSWORD is empty or shorter than 8 characters. A new admin account gets a random password nobody knows; set ADMIN_PASSWORD and run: miniflux -reset-password\"; export ADMIN_PASSWORD=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d \" \\n\"); fi; exec /usr/bin/miniflux'",
+      "preDeployCommand": null,
+      "healthcheckPath": "/healthcheck",
+      "healthcheckTimeout": 600,
+      "restartPolicyType": "ALWAYS",
+      "numReplicas": 1,
+      "cronSchedule": null,
+      "publicDomain": true,
+      "targetPort": 8080,
+      "tcpProxy": null,
+      "volume": null,
+      "variables": {
+        "PORT": {
+          "defaultValue": "8080",
+          "description": "Port Miniflux listens on.",
+          "required": false
+        },
+        "BASE_URL": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Public URL. Change it when you add a custom domain.",
+          "required": false
+        },
+        "HTTPS": {
+          "defaultValue": "1",
+          "description": "Railway terminates HTTPS: secure cookies and HSTS on.",
+          "required": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "postgres://${{Postgres.POSTGRES_USER}}:${{Postgres.POSTGRES_PASSWORD}}@${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/${{Postgres.POSTGRES_DB}}?sslmode=disable",
+          "description": "Postgres on the private network.",
+          "required": false
+        },
+        "RUN_MIGRATIONS": {
+          "defaultValue": "1",
+          "description": "Apply database migrations on start.",
+          "required": false
+        },
+        "CREATE_ADMIN": {
+          "defaultValue": "1",
+          "description": "Create the admin account on start if it does not exist.",
+          "required": false
+        },
+        "ADMIN_USERNAME": {
+          "defaultValue": "admin",
+          "description": "Admin user name, created on the first deploy.",
+          "required": false
+        },
+        "ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(20, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Admin password (8+ characters), used when the account is created. Change it later in Settings.",
+          "required": false
+        },
+        "POLLING_FREQUENCY": {
+          "defaultValue": "60",
+          "description": "Minutes between feed refreshes.",
+          "required": false
+        },
+        "BATCH_SIZE": {
+          "defaultValue": "100",
+          "description": "Feeds refreshed per polling cycle.",
+          "required": false
+        },
+        "WORKER_POOL_SIZE": {
+          "defaultValue": "16",
+          "description": "Parallel feed fetchers.",
+          "required": false
+        },
+        "CLEANUP_ARCHIVE_READ_DAYS": {
+          "defaultValue": "60",
+          "description": "Days before read entries are archived.",
+          "required": false
+        },
+        "LOG_LEVEL": {
+          "defaultValue": "info",
+          "description": "Log level: debug, info, warning, error.",
+          "required": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "20",
+          "description": "Grace period for open requests on redeploy.",
+          "required": false
+        }
+      }
+    },
+    "Postgres": {
+      "icon": "https://devicons.railway.app/i/postgresql.svg",
+      "source": {
+        "image": "ghcr.io/railwayapp-templates/postgres-ssl:18.6@sha256:f21aa09ec7ef7cd3611a2cda42defc47487d584130fdb86bd0fb47108ab83267"
+      },
+      "startCommand": null,
+      "preDeployCommand": null,
+      "healthcheckPath": null,
+      "healthcheckTimeout": null,
+      "restartPolicyType": "ON_FAILURE",
+      "restartPolicyMaxRetries": 10,
+      "numReplicas": 1,
+      "cronSchedule": null,
+      "publicDomain": false,
+      "targetPort": null,
+      "tcpProxy": null,
+      "volume": {
+        "mountPath": "/var/lib/postgresql/data"
+      },
+      "variables": {
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata",
+          "description": "Location where the database will be initialized",
+          "required": false
+        },
+        "PGHOST": {
+          "defaultValue": "${{RAILWAY_PRIVATE_DOMAIN}}",
+          "description": "Railway Private Domain Name.",
+          "required": false
+        },
+        "PGPORT": {
+          "defaultValue": "5432",
+          "description": "Port to connect to Postgres.",
+          "required": false
+        },
+        "PGUSER": {
+          "defaultValue": "${{ POSTGRES_USER }}",
+          "description": "Required variable for Data panel",
+          "required": false
+        },
+        "PGDATABASE": {
+          "defaultValue": "${{POSTGRES_DB}}",
+          "description": "Required variable for the data panel.",
+          "required": false
+        },
+        "PGPASSWORD": {
+          "defaultValue": "${{POSTGRES_PASSWORD}}",
+          "description": "Required variable for Data panel",
+          "required": false
+        },
+        "POSTGRES_DB": {
+          "defaultValue": "railway",
+          "description": "Default database created when image is started.",
+          "required": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "postgresql://${{PGUSER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{PGDATABASE}}",
+          "description": "Private connection URL.",
+          "required": false
+        },
+        "POSTGRES_USER": {
+          "defaultValue": "postgres",
+          "description": "User to connect to Postgres DB",
+          "required": false
+        },
+        "SSL_CERT_DAYS": {
+          "defaultValue": "820",
+          "description": "SSL certificate expiry in days.",
+          "required": false
+        },
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\") }}",
+          "description": "Password to connect to DB",
+          "required": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "60",
+          "description": "Allow Postgres to cleanly shut down",
+          "required": false
+        }
+      }
+    }
+  }
+}
